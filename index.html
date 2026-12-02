@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aventura en la Edad Moderna - 5.º Primaria</title>
+  <!-- Google Fonts: Fredoka (juvenil y legible) + Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       VARIABLES Y ESTILOS BASE (DISEÑO ESTRICTO 9:16 VERTICAL RESPONSIVO)
+       ========================================================================== */
+    :root {
+      --bg-outer: #090d16;
+      --navy-deep: #0f1c34;
+      --navy-mid: #172b4d;
+      --navy-light: #223d6b;
+      --gold-bright: #fbbf24;
+      --gold-dark: #d97706;
+      --parchment: #fef7e6;
+      --parchment-border: #e5c687;
+      --ink-dark: #1e293b;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
+      --coral: #ef4444;
+      --coral-dark: #b91c1c;
+      --sky-accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: radial-gradient(circle at center, #18253d 0%, var(--bg-outer) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      color: #ffffff;
+    }
+
+    /* Contenedor estricto 9:16 centrado en pantalla */
+    .game-frame {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: 100%;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 177.78vw; /* Garantiza 9:16 incluso en pantallas muy estrechas */
+      background: linear-gradient(175deg, #132544 0%, #0d182d 55%, #16294a 100%);
+      border-radius: clamp(0px, 2vw, 24px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(251, 191, 36, 0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Fondo decorativo sutil de brújula y mapa */
+    .bg-pattern {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 85% 12%, rgba(251, 191, 36, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 45%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Canvas de partículas y confeti */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Pantallas del juego */
+    .screen {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      padding: clamp(10px, 2.2vh, 18px) clamp(12px, 3.2vw, 18px);
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* ==========================================================================
+       PANTALLA DE INICIO
+       ========================================================================== */
+    .start-header {
+      text-align: center;
+      margin-top: clamp(4px, 1vh, 12px);
+    }
+
+    .badge-grade {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1.5px solid var(--gold-bright);
+      color: var(--gold-bright);
+      font-size: clamp(0.68rem, 1.6vh, 0.82rem);
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: clamp(4px, 1vh, 8px);
+    }
+
+    .game-title {
+      font-size: clamp(1.45rem, 3.6vh, 2.05rem);
+      line-height: 1.1;
+      color: #fff;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-title span {
+      color: var(--gold-bright);
+      display: block;
+    }
+
+    .hero-emblem {
+      margin: clamp(6px, 1.4vh, 14px) auto;
+      width: clamp(74px, 13vh, 110px);
+      height: clamp(74px, 13vh, 110px);
+      background: radial-gradient(circle, #243f70 0%, #132342 100%);
+      border: 3px solid var(--gold-bright);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 25px rgba(251, 191, 36, 0.3);
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    /* Tarjeta de bloques históricos */
+    .blocks-preview {
+      background: rgba(15, 28, 52, 0.85);
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      padding: clamp(8px, 1.5vh, 12px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(6px, 1vh, 8px);
+      margin-bottom: clamp(8px, 1.4vh, 12px);
+    }
+
+    .block-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: clamp(5px, 1vh, 8px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.68rem, 1.55vh, 0.8rem);
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .block-chip-icon {
+      font-size: clamp(1rem, 2.1vh, 1.25rem);
+      flex-shrink: 0;
+    }
+
+    /* Opciones de partida */
+    .options-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: clamp(8px, 1.5vh, 12px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.2vh, 10px);
+      margin-bottom: auto;
+    }
+
+    .option-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .option-label {
+      font-size: clamp(0.72rem, 1.6vh, 0.84rem);
+      font-weight: 800;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      background: rgba(15, 28, 52, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: clamp(6px, 1.2vh, 9px) 6px;
+      color: #cbd5e1;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: clamp(0.72rem, 1.6vh, 0.84rem);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .mode-btn.selected {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: var(--gold-bright);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+    }
+
+    .toggle-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 28, 52, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: clamp(6px, 1.1vh, 9px) 12px;
+      cursor: pointer;
+      font-size: clamp(0.74rem, 1.65vh, 0.86rem);
+      font-weight: 700;
+    }
+
+    .switch-pill {
+      width: 40px;
+      height: 22px;
+      background: #334155;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .switch-pill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch.active .switch-pill {
+      background: var(--emerald);
+    }
+
+    .toggle-switch.active .switch-pill::after {
+      transform: translateX(18px);
+    }
+
+    .record-banner {
+      text-align: center;
+      font-size: clamp(0.72rem, 1.6vh, 0.84rem);
+      color: var(--gold-bright);
+      font-weight: 800;
+      margin-bottom: clamp(6px, 1.2vh, 10px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+      color: #1e1b18;
+      border: none;
+      border-bottom: 4px solid #b45309;
+      border-radius: 16px;
+      padding: clamp(11px, 2vh, 15px);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.05rem, 2.4vh, 1.3rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    /* ==========================================================================
+       PANTALLA DE JUEGO (HUD + PREGUNTA + 4 OPCIONES + COMODINES)
+       ========================================================================== */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-pill {
+      background: rgba(15, 28, 52, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 4px 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      font-size: clamp(0.74rem, 1.7vh, 0.88rem);
+    }
+
+    .lives-box {
+      color: #fb7185;
+      letter-spacing: 1px;
+    }
+
+    .score-box {
+      color: var(--gold-bright);
+    }
+
+    .combo-badge {
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      color: #fff;
+      font-size: clamp(0.66rem, 1.45vh, 0.76rem);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-weight: 800;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .combo-badge.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border-radius: 10px;
+      width: clamp(30px, 4.2vh, 36px);
+      height: clamp(30px, 4.2vh, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    /* Barra de progreso y medallas de bloques */
+    .progress-section {
+      margin-top: clamp(6px, 1.1vh, 10px);
+      flex-shrink: 0;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(0.68rem, 1.5vh, 0.78rem);
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .block-tag {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: clamp(0.64rem, 1.4vh, 0.74rem);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Temporizador visual */
+    .timer-bar-wrap {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+      transition: width 0.2s linear, background-color 0.3s;
+    }
+
+    /* Tarjeta de Pergamino para la Pregunta */
+    .question-card {
+      margin-top: clamp(7px, 1.3vh, 12px);
+      background: linear-gradient(180deg, #fffdf7 0%, var(--parchment) 100%);
+      color: var(--ink-dark);
+      border: 2.5px solid var(--parchment-border);
+      border-radius: 18px;
+      padding: clamp(10px, 1.8vh, 16px) clamp(12px, 2.8vw, 16px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: clamp(92px, 17vh, 138px);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .q-number-badge {
+      position: absolute;
+      top: -10px;
+      left: 14px;
+      background: var(--navy-mid);
+      color: var(--gold-bright);
+      border: 1.5px solid var(--gold-bright);
+      font-size: clamp(0.64rem, 1.4vh, 0.74rem);
+      font-weight: 800;
+      padding: 1px 9px;
+      border-radius: 999px;
+    }
+
+    .question-text {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2.25vh, 1.22rem);
+      font-weight: 600;
+      line-height: 1.28;
+      color: #0f172a;
+      text-align: center;
+    }
+
+    .hint-box {
+      margin-top: 6px;
+      background: #fef3c7;
+      border: 1px dashed #d97706;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: clamp(0.68rem, 1.5vh, 0.78rem);
+      font-weight: 700;
+      text-align: center;
+      display: none;
+    }
+
+    .hint-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* Contenedor de 4 respuestas adaptativo */
+    .answers-grid {
+      margin-top: clamp(8px, 1.4vh, 12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(7px, 1.25vh, 11px);
+      flex: 1;
+      min-height: 0;
+    }
+
+    .answer-btn {
+      width: 100%;
+      flex: 1;
+      max-height: clamp(54px, 9.2vh, 74px);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      border-bottom: 4px solid #94a3b8;
+      border-radius: 14px;
+      padding: clamp(6px, 1.1vh, 10px) clamp(10px, 2.4vw, 14px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s, background-color 0.2s, border-color 0.2s, opacity 0.25s;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      background: #fef9c3;
+      border-color: var(--gold-bright);
+    }
+
+    .answer-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .answer-letter {
+      width: clamp(26px, 3.8vh, 32px);
+      height: clamp(26px, 3.8vh, 32px);
+      border-radius: 9px;
+      background: var(--navy-mid);
+      color: var(--gold-bright);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.8rem, 1.8vh, 0.95rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .answer-text {
+      font-size: clamp(0.8rem, 1.85vh, 0.96rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: #1e293b;
+    }
+
+    .answer-btn.eliminated {
+      opacity: 0.25;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    .answer-btn.correct {
+      background: var(--emerald);
+      border-color: #6ee7b7;
+      border-bottom-color: var(--emerald-dark);
+      color: #ffffff;
+    }
+
+    .answer-btn.correct .answer-letter {
+      background: #ffffff;
+      color: var(--emerald-dark);
+    }
+
+    .answer-btn.correct .answer-text {
+      color: #ffffff;
+    }
+
+    .answer-btn.wrong {
+      background: var(--coral);
+      border-color: #fca5a5;
+      border-bottom-color: var(--coral-dark);
+      color: #ffffff;
+    }
+
+    .answer-btn.wrong .answer-letter {
+      background: #ffffff;
+      color: var(--coral-dark);
+    }
+
+    .answer-btn.wrong .answer-text {
+      color: #ffffff;
+    }
+
+    /* Barra inferior de Comodines */
+    .powerups-bar {
+      margin-top: clamp(8px, 1.3vh, 12px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .powerup-btn {
+      background: rgba(15, 28, 52, 0.95);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      border-bottom: 3px solid rgba(217, 119, 6, 0.7);
+      border-radius: 12px;
+      padding: clamp(5px, 1vh, 8px) 4px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .powerup-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border-color: rgba(255, 255, 255, 0.15);
+      border-bottom-width: 1.5px;
+    }
+
+    .powerup-icon {
+      font-size: clamp(1rem, 2.1vh, 1.25rem);
+    }
+
+    .powerup-label {
+      font-size: clamp(0.62rem, 1.35vh, 0.72rem);
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    /* ==========================================================================
+       MODAL DE FEEDBACK EDUCATIVO ENTRE PREGUNTAS
+       ========================================================================== */
+    .feedback-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: clamp(12px, 2.5vh, 20px);
+    }
+
+    .feedback-overlay.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .feedback-card {
+      width: 100%;
+      background: #132544;
+      border: 2.5px solid var(--gold-bright);
+      border-radius: 22px;
+      padding: clamp(14px, 2.5vh, 20px);
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65);
+      animation: slideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .fb-status {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.25rem, 2.8vh, 1.55rem);
+      margin-bottom: 4px;
+    }
+
+    .fb-points {
+      font-size: clamp(0.82rem, 1.8vh, 0.95rem);
+      font-weight: 800;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+    }
+
+    .fb-explanation {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: clamp(0.78rem, 1.75vh, 0.9rem);
+      line-height: 1.35;
+      color: #f1f5f9;
+      margin-bottom: 12px;
+    }
+
+    .medal-unlock-banner {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.35), rgba(251, 191, 36, 0.2));
+      border: 1.5px solid var(--gold-bright);
+      border-radius: 12px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      font-size: clamp(0.74rem, 1.65vh, 0.85rem);
+      font-weight: 800;
+      color: #fde68a;
+      display: none;
+    }
+
+    .medal-unlock-banner.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       PANTALLA FINAL DE RESULTADOS
+       ========================================================================== */
+    .results-card {
+      background: rgba(15, 28, 52, 0.92);
+      border: 2px solid var(--gold-bright);
+      border-radius: 20px;
+      padding: clamp(12px, 2.2vh, 18px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4vh, 12px);
+      margin: auto 0;
+    }
+
+    .grade-circle {
+      width: clamp(84px, 14vh, 112px);
+      height: clamp(84px, 14vh, 112px);
+      margin: 0 auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fbbf24 0%, #d97706 100%);
+      color: #1e1b18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 25px rgba(251, 191, 36, 0.45);
+      border: 4px solid #fffbeb;
+    }
+
+    .grade-big {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.45rem, 3.3vh, 1.95rem);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .grade-sub {
+      font-size: clamp(0.68rem, 1.5vh, 0.78rem);
+      font-weight: 800;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 7px 4px;
+    }
+
+    .stat-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2.1vh, 1.15rem);
+      color: var(--gold-bright);
+    }
+
+    .stat-lbl {
+      font-size: clamp(0.62rem, 1.35vh, 0.72rem);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .medals-shelf {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .medal-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 6px 3px;
+      opacity: 0.35;
+      filter: grayscale(1);
+      transition: all 0.3s;
+    }
+
+    .medal-item.earned {
+      opacity: 1;
+      filter: none;
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--gold-bright);
+    }
+
+    .medal-emoji {
+      font-size: clamp(1.15rem, 2.5vh, 1.45rem);
+      display: block;
+    }
+
+    .medal-name {
+      font-size: clamp(0.56rem, 1.25vh, 0.66rem);
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: clamp(9px, 1.6vh, 12px);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.9rem, 2vh, 1.05rem);
+      cursor: pointer;
+    }
+
+    /* Animación de sacudida al fallar */
+    .shake {
+      animation: shakeAnim 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-frame" id="game-frame">
+    <div class="bg-pattern"></div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- ======================================================================
+         1. PANTALLA DE INICIO
+         ====================================================================== -->
+    <section class="screen active" id="screen-start">
+      <div class="start-header">
+        <span class="badge-grade">Ciencias Sociales · 5.º Primaria</span>
+        <h1 class="game-title">Aventura en la <span>Edad Moderna</span></h1>
+      </div>
+
+      <div class="hero-emblem" aria-hidden="true">
+        <!-- SVG Brújula y Carabela estilizada -->
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="27" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <polygon points="32,8 37,28 56,32 37,36 32,56 27,36 8,32 27,28" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+          <polygon points="32,8 37,28 32,32" fill="#ef4444"/>
+          <polygon points="32,56 27,36 32,32" fill="#38bdf8"/>
+          <circle cx="32" cy="32" r="4" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <div class="blocks-preview">
+        <div class="block-chip"><span class="block-chip-icon">🧭</span><span>B1. Descubrimientos</span></div>
+        <div class="block-chip"><span class="block-chip-icon">🌾</span><span>B2. Sociedad y Agro</span></div>
+        <div class="block-chip"><span class="block-chip-icon">👑</span><span>B3. Reyes de España</span></div>
+        <div class="block-chip"><span class="block-chip-icon">🎨</span><span>B4. Arte y Cultura</span></div>
+      </div>
+
+      <div class="options-box">
+        <div class="option-row">
+          <span class="option-label">Elige tu modo de juego:</span>
+          <div class="mode-selector">
+            <button type="button" class="mode-btn selected" id="btn-mode-exam">📝 Examen (20 preg.)</button>
+            <button type="button" class="mode-btn" id="btn-mode-adventure">❤️ Aventura (3 vidas)</button>
+          </div>
+        </div>
+
+        <div class="option-row">
+          <div class="toggle-switch" id="toggle-shuffle" role="button" tabindex="0">
+            <span>🔀 Mezclar orden de preguntas</span>
+            <div class="switch-pill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="record-banner" id="start-record">🏆 Récord personal: 0 pts</div>
+
+      <button type="button" class="btn-primary" id="btn-start-game">¡Comenzar Aventura! 🚀</button>
+    </section>
+
+    <!-- ======================================================================
+         2. PANTALLA DE JUEGO
+         ====================================================================== -->
+    <section class="screen" id="screen-play">
+      <div class="hud-top">
+        <div class="hud-pill lives-box" id="hud-lives">📝 20/20</div>
+        <div class="hud-pill score-box">
+          <span>⭐ <span id="hud-score">0</span></span>
+          <span class="combo-badge" id="hud-combo">x2</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-sound" title="Activar/Silenciar sonido">🔊</button>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-meta">
+          <span class="block-tag" id="hud-block">Bloque 1 · Descubrimientos</span>
+          <span id="hud-timer-text">⏱️ 25s</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-fill"></div>
+        </div>
+        <div class="timer-bar-wrap">
+          <div class="timer-bar-fill" id="hud-timer-bar"></div>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <span class="q-number-badge" id="q-badge">Pregunta 1 de 20</span>
+        <p class="question-text" id="question-text">Cargando pregunta...</p>
+        <div class="hint-box" id="hint-box"></div>
+      </div>
+
+      <div class="answers-grid" id="answers-grid">
+        <!-- Generado dinámicamente -->
+      </div>
+
+      <div class="powerups-bar">
+        <button type="button" class="powerup-btn" id="pw-5050">
+          <span class="powerup-icon">🔭</span>
+          <span class="powerup-label">Catalejo 50/50</span>
+        </button>
+        <button type="button" class="powerup-btn" id="pw-hint">
+          <span class="powerup-icon">📜</span>
+          <span class="powerup-label">Pergamino Pista</span>
+        </button>
+        <button type="button" class="powerup-btn" id="pw-time">
+          <span class="powerup-icon">⏳</span>
+          <span class="powerup-label">+10 Segundos</span>
+        </button>
+      </div>
+
+      <!-- Modal de explicación tras responder -->
+      <div class="feedback-overlay" id="feedback-overlay">
+        <div class="feedback-card">
+          <div class="fb-status" id="fb-status">¡Excelente!</div>
+          <div class="fb-points" id="fb-points">+150 puntos</div>
+          <div class="medal-unlock-banner" id="fb-medal-banner"></div>
+          <p class="fb-explanation" id="fb-explanation"></p>
+          <button type="button" class="btn-primary" id="btn-next-q">Siguiente Pregunta ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. PANTALLA DE RESULTADOS
+         ====================================================================== -->
+    <section class="screen" id="screen-results">
+      <div class="start-header">
+        <span class="badge-grade">Misión Completada</span>
+        <h2 class="game-title" style="font-size: clamp(1.3rem, 3vh, 1.75rem);">Resultado del Repaso</h2>
+      </div>
+
+      <div class="results-card">
+        <div class="grade-circle">
+          <span class="grade-big" id="res-nota10">10.0</span>
+          <span class="grade-sub" id="res-nota20">20 / 20 aciertos</span>
+        </div>
+
+        <p id="res-message" style="font-weight: 800; font-size: clamp(0.84rem, 1.85vh, 0.98rem); color: #fde68a;">
+          ¡Eres un auténtico historiador de la Edad Moderna!
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="res-points">0</div>
+            <div class="stat-lbl">Puntos Totales</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="res-streak">0</div>
+            <div class="stat-lbl">Mejor Racha</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="res-record">0</div>
+            <div class="stat-lbl">Récord</div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size: clamp(0.7rem, 1.5vh, 0.8rem); font-weight: 800; color: #cbd5e1; margin-bottom: 5px;">
+            Medallas de los 4 Bloques:
+          </div>
+          <div class="medals-shelf">
+            <div class="medal-item" id="medal-1">
+              <span class="medal-emoji">🧭</span>
+              <span class="medal-name">Descubridor</span>
+            </div>
+            <div class="medal-item" id="medal-2">
+              <span class="medal-emoji">🌾</span>
+              <span class="medal-name">Economista</span>
+            </div>
+            <div class="medal-item" id="medal-3">
+              <span class="medal-emoji">👑</span>
+              <span class="medal-name">Cronista Real</span>
+            </div>
+            <div class="medal-item" id="medal-4">
+              <span class="medal-emoji">🎨</span>
+              <span class="medal-name">Maestro Arte</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto;">
+        <button type="button" class="btn-secondary" id="btn-retry-missed" style="display: none;">
+          🔄 Repasar preguntas falladas (<span id="missed-count">0</span>)
+        </button>
+        <button type="button" class="btn-primary" id="btn-play-again">Jugar de Nuevo 🧭</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. BANCO DE LAS 20 PREGUNTAS EXACTAS (CON PRECISIÓN HISTÓRICA VERIFICADA)
+       ========================================================================== */
+    const QUESTIONS_BANK = [
+      {
+        id: 1,
+        block: 1,
+        blockName: "Bloque 1 · Inicio y Descubrimientos",
+        question: "¿Entre qué acontecimientos se sitúa la Edad Moderna?",
+        correct: "Desde el descubrimiento de América (1492) hasta la Revolución Francesa (1789)",
+        wrong: [
+          "Desde la Guerra de los Treinta Años hasta el Tratado de Utrecht",
+          "Desde el siglo XV hasta la independencia de Portugal",
+          "Desde la caída de Roma hasta el descubrimiento de América"
+        ],
+        hint: "Comienza con el viaje de Colón en 1492 y termina en Francia en 1789.",
+        explanation: "La Edad Moderna abarca casi tres siglos: desde 1492 (llegada de Colón a América) hasta 1789 (estallido de la Revolución Francesa)."
+      },
+      {
+        id: 2,
+        block: 1,
+        blockName: "Bloque 1 · Inicio y Descubrimientos",
+        question: "Completa la frase: La Edad Moderna fue una época de descubrimientos y grandes...",
+        correct: "Expediciones",
+        wrong: [
+          "Pirámides",
+          "Cruzadas",
+          "Revoluciones industriales"
+        ],
+        hint: "Los barcos europeos exploraron océanos y tierras desconocidas.",
+        explanation: "Gracias a los avances en navegación, la Edad Moderna fue una era de grandes expediciones marítimas y descubrimientos geográficos."
+      },
+      {
+        id: 3,
+        block: 1,
+        blockName: "Bloque 1 · Inicio y Descubrimientos",
+        question: "¿Cuál de estos famosos navegantes protagonizó los descubrimientos de esta época?",
+        correct: "Cristóbal Colón",
+        wrong: [
+          "Julio César",
+          "Napoleón Bonaparte",
+          "Alejandro Magno"
+        ],
+        hint: "Partió del puerto de Palos con tres naves en 1492.",
+        explanation: "Cristóbal Colón encabezó la expedición de 1492 patrocinada por los Reyes Católicos que llegó a América."
+      },
+      {
+        id: 4,
+        block: 2,
+        blockName: "Bloque 2 · Sociedad y Economía",
+        question: "¿Qué grupos formaban los estamentos privilegiados?",
+        correct: "Nobleza y alto clero",
+        wrong: [
+          "Campesinos y artesanos",
+          "Burgueses y bajo clero",
+          "Comerciantes y agricultores"
+        ],
+        hint: "No pagaban impuestos y ocupaban los cargos más importantes.",
+        explanation: "La sociedad estamental dividía a las personas en privilegiados (nobleza y alto clero) y no privilegiados."
+      },
+      {
+        id: 5,
+        block: 2,
+        blockName: "Bloque 2 · Sociedad y Economía",
+        question: "¿Formaban parte los campesinos, artesanos, burgueses y bajo clero de los estamentos no privilegiados?",
+        correct: "Verdadero (eran el tercer estado o no privilegiados)",
+        wrong: [
+          "Falso (tenían todos los privilegios)",
+          "Solo los campesinos",
+          "Solo la nobleza"
+        ],
+        hint: "Pagaban impuestos y sostenían con su trabajo al resto de la sociedad.",
+        explanation: "¡Verdadero! Campesinos, artesanos, comerciantes (burguesía) y el bajo clero pertenecían al grupo de los no privilegiados."
+      },
+      {
+        id: 6,
+        block: 2,
+        blockName: "Bloque 2 · Sociedad y Economía",
+        question: "¿Cuáles eran los tres cultivos principales de la agricultura en la Edad Moderna?",
+        correct: "El trigo, la vid y el olivo",
+        wrong: [
+          "El maíz, la patata y el tomate",
+          "El arroz, el algodón y el café",
+          "La cebada, el girasol y la caña de azúcar"
+        ],
+        hint: "Son la famosa 'tríada mediterránea' (pan, vino y aceite).",
+        explanation: "El trigo, la vid y el olivo seguían siendo la base de la agricultura mediterránea en España."
+      },
+      {
+        id: 7,
+        block: 2,
+        blockName: "Bloque 2 · Sociedad y Economía",
+        question: "¿Qué tipo de ganadería era la más importante en España durante la Edad Moderna?",
+        correct: "La ganadería ovina (ovejas)",
+        wrong: [
+          "La ganadería de caballos",
+          "La ganadería de aves",
+          "La ganadería porcina"
+        ],
+        hint: "Producía lana merina muy valiosa para exportar a Europa.",
+        explanation: "La ganadería ovina (especialmente la oveja merina, protegida por la Mesta) fue el motor económico ganadero."
+      },
+      {
+        id: 8,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Cómo se llamaban los Reyes Católicos?",
+        correct: "Isabel I de Castilla y Fernando II de Aragón",
+        wrong: [
+          "Juana I de Castilla y Felipe el Hermoso",
+          "Carlos I e Isabel de Portugal",
+          "Felipe II y María Tudor"
+        ],
+        hint: "Unieron las coronas de Castilla y Aragón con su matrimonio.",
+        explanation: "Isabel I de Castilla y Fernando II de Aragón fueron conocidos como los Reyes Católicos."
+      },
+      {
+        id: 9,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Cuál de estos territorios formó parte de la expansión territorial de los Reyes Católicos?",
+        correct: "Reino de Granada",
+        wrong: [
+          "Reino de Francia",
+          "Reino de Inglaterra",
+          "Imperio Ruso"
+        ],
+        hint: "Fue conquistado en 1492, poniendo fin a Al-Ándalus.",
+        explanation: "En 1492 los Reyes Católicos conquistaron el Reino de Granada, además de incorporar Navarra y Canarias."
+      },
+      {
+        id: 10,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "Carlos I era nieto de los Reyes Católicos y fue el primer rey en España de la dinastía de...",
+        correct: "Los Habsburgo o Austrias",
+        wrong: [
+          "Los Borbones",
+          "Los Trastámara",
+          "Los Tudor"
+        ],
+        hint: "Su padre era Felipe el Hermoso, de origen centroeuropeo.",
+        explanation: "Con Carlos I comenzó en España la dinastía de los Habsburgo, también llamada Casa de Austria."
+      },
+      {
+        id: 11,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Qué provocaron los nuevos impuestos establecidos por Carlos I?",
+        correct: "El levantamiento de los comuneros",
+        wrong: [
+          "La Revolución Francesa",
+          "La independencia de Portugal",
+          "La Guerra de Sucesión"
+        ],
+        hint: "Fue una rebelión en las ciudades de Castilla en 1520.",
+        explanation: "Los altos impuestos para financiar su coronación como emperador provocaron la rebelión de las Comunidades (comuneros) en Castilla."
+      },
+      {
+        id: 12,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Incorporó Felipe II el reino de Portugal y convirtió a Madrid en la capital?",
+        correct: "Verdadero",
+        wrong: [
+          "Falso",
+          "Solo conquistó Francia",
+          "Trasladó la capital a Granada"
+        ],
+        hint: "Estableció la corte en Madrid en 1561 y heredó Portugal en 1580.",
+        explanation: "¡Verdadero! Felipe II fijó la capital en Madrid (1561) e incorporó Portugal en 1580, logrando la unión ibérica."
+      },
+      {
+        id: 13,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Cuál fue una de las principales causas de la crisis y decadencia del siglo XVII?",
+        correct: "Las epidemias de peste (y las guerras)",
+        wrong: [
+          "El descubrimiento de América",
+          "La Revolución Industrial",
+          "La llegada de los romanos"
+        ],
+        hint: "Graves enfermedades y malas cosechas redujeron la población.",
+        explanation: "El siglo XVII estuvo marcado por las epidemias de peste, las malas cosechas y las continuas guerras en Europa."
+      },
+      {
+        id: 14,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "En el siglo XVII, durante la crisis del reinado de Felipe IV, ¿logró Portugal su independencia?",
+        correct: "Verdadero (Portugal se independizó en 1640)",
+        wrong: [
+          "Falso (siguió unido a España para siempre)",
+          "Portugal nunca existió en ese siglo",
+          "Se unió a Francia"
+        ],
+        hint: "¡Ojo! Ocurrió en 1640 tras 60 años de unión con la monarquía hispánica.",
+        explanation: "¡Verdadero! En 1640 estalló una rebelión en Portugal durante el reinado de Felipe IV y logró su independencia."
+      },
+      {
+        id: 15,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "Carlos II murió sin hijos y Felipe de Anjou fue coronado como el rey...",
+        correct: "Felipe V (primer Borbón)",
+        wrong: [
+          "Felipe X",
+          "Carlos III",
+          "Fernando VI"
+        ],
+        hint: "Es el número romano 5, no el 10. Inauguró la dinastía Borbón.",
+        explanation: "Tras morir Carlos II sin descendencia en 1700, Felipe de Anjou fue coronado como Felipe V, el primer rey Borbón en España."
+      },
+      {
+        id: 16,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Qué guerra tuvo lugar a principios del siglo XVIII por la sucesión al trono de España?",
+        correct: "La Guerra de Sucesión",
+        wrong: [
+          "La Guerra de los Treinta Años",
+          "La Guerra de la Independencia",
+          "La Guerra de los Cien Años"
+        ],
+        hint: "El propio nombre de la disputa por el trono te da la respuesta.",
+        explanation: "La Guerra de Sucesión española (1701-1713) enfrentó a los partidarios de Felipe de Anjou y del Archiduque Carlos."
+      },
+      {
+        id: 17,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "¿Qué impulsó principalmente el rey Fernando VI durante su reinado?",
+        correct: "Reformas económicas (y obras públicas)",
+        wrong: [
+          "La expulsión de los moriscos",
+          "El levantamiento de los comuneros",
+          "El descubrimiento de América"
+        ],
+        hint: "Mantuvo la paz exterior para mejorar la hacienda y las infraestructuras.",
+        explanation: "Fernando VI mantuvo una política de neutralidad y paz para impulsar importantes reformas económicas y obras públicas."
+      },
+      {
+        id: 18,
+        block: 3,
+        blockName: "Bloque 3 · Reyes de España",
+        question: "El rey Carlos III se relaciona con el despotismo ilustrado, la razón, la ciencia y...",
+        correct: "La modernización del país",
+        wrong: [
+          "El inicio de la Edad Media",
+          "La conquista de América",
+          "La caída del Imperio Romano"
+        ],
+        hint: "Fue llamado 'el mejor alcalde de Madrid' por mejorar las ciudades.",
+        explanation: "Carlos III impulsó el despotismo ilustrado ('todo para el pueblo, pero sin el pueblo'), la ciencia y la modernización de España."
+      },
+      {
+        id: 19,
+        block: 4,
+        blockName: "Bloque 4 · Arte y Cultura",
+        question: "¿En qué país europeo surgió el movimiento cultural y artístico del Renacimiento?",
+        correct: "Italia",
+        wrong: [
+          "Portugal",
+          "Alemania",
+          "Inglaterra"
+        ],
+        hint: "En ciudades como Florencia y Roma durante los siglos XV y XVI.",
+        explanation: "El Renacimiento nació en Italia en el siglo XV, recuperando los modelos clásicos de Grecia y Roma."
+      },
+      {
+        id: 20,
+        block: 4,
+        blockName: "Bloque 4 · Arte y Cultura",
+        question: "¿Qué famoso pintor español destaca al final de esta época y se relaciona con el Neoclasicismo (y la transición al Romanticismo)?",
+        correct: "Francisco de Goya",
+        wrong: [
+          "Pablo Picasso",
+          "Salvador Dalí",
+          "Leonardo da Vinci"
+        ],
+        hint: "Pintó 'La familia de Carlos IV' y 'El 3 de mayo en Madrid'.",
+        explanation: "Francisco de Goya es el gran genio de la pintura española de finales del siglo XVIII y principios del XIX."
+      }
+    ];
+
+    /* ==========================================================================
+       2. MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+       ========================================================================== */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, type, duration, startTime = 0, volume = 0.18, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + startTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      click() {
+        this.playTone(520, 'sine', 0.07, 0, 0.12, 640);
+      }
+
+      powerup() {
+        this.playTone(440, 'triangle', 0.12, 0, 0.16);
+        this.playTone(660, 'triangle', 0.12, 0.08, 0.16);
+        this.playTone(880, 'sine', 0.22, 0.16, 0.18);
+      }
+
+      correct(combo = 1) {
+        const pitchBoost = Math.min(combo - 1, 6) * 35;
+        this.playTone(523.25 + pitchBoost, 'triangle', 0.13, 0, 0.2);
+        this.playTone(659.25 + pitchBoost, 'triangle', 0.13, 0.09, 0.2);
+        this.playTone(783.99 + pitchBoost, 'sine', 0.28, 0.18, 0.22);
+      }
+
+      wrong() {
+        this.playTone(260, 'sawtooth', 0.18, 0, 0.15, 210);
+        this.playTone(195, 'sawtooth', 0.28, 0.16, 0.15, 145);
+      }
+
+      tick() {
+        this.playTone(880, 'sine', 0.04, 0, 0.08);
+      }
+
+      medal() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.18, idx * 0.09, 0.2);
+        });
+      }
+
+      victory() {
+        const melody = [
+          { f: 523.25, t: 0, d: 0.14 },
+          { f: 659.25, t: 0.14, d: 0.14 },
+          { f: 783.99, t: 0.28, d: 0.14 },
+          { f: 1046.5, t: 0.42, d: 0.35 },
+          { f: 783.99, t: 0.78, d: 0.14 },
+          { f: 1046.5, t: 0.94, d: 0.45 }
+        ];
+        melody.forEach(n => this.playTone(n.f, 'triangle', n.d, n.t, 0.22));
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* ==========================================================================
+       3. SISTEMA DE PARTÍCULAS Y CONFETI EN CANVAS
+       ========================================================================== */
+    const canvas = document.getElementById('fx-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      const frame = document.getElementById('game-frame');
+      canvas.width = frame.clientWidth;
+      canvas.height = frame.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function spawnConfetti(x, y, count = 35, goldOnly = false) {
+      const colors = goldOnly
+        ? ['#fbbf24', '#fde68a', '#f59e0b', '#ffffff']
+        : ['#fbbf24', '#10b981', '#38bdf8', '#f472b6', '#a78bfa'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 6.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14
+        });
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22; // gravedad
+        p.rotation += p.vRot;
+        p.alpha -= 0.018;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      requestAnimationFrame(animateParticles);
+    }
+
+    /* ==========================================================================
+       4. ESTADO DEL JUEGO Y LÓGICA PRINCIPAL
+       ========================================================================== */
+    const state = {
+      mode: 'exam', // 'exam' (20 preguntas sin eliminación) | 'adventure' (3 vidas)
+      shuffleQuestions: false,
+      queue: [],
+      currentIndex: 0,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      lives: 3,
+      correctCount: 0,
+      missedQuestions: [],
+      blockStats: {
+        1: { total: 0, correct: 0 },
+        2: { total: 0, correct: 0 },
+        3: { total: 0, correct: 0 },
+        4: { total: 0, correct: 0 }
+      },
+      powerups: {
+        fifty: true,
+        hint: true,
+        time: true
+      },
+      timerMax: 25,
+      timeLeft: 25,
+      timerInterval: null,
+      answered: false,
+      highScore: Number(localStorage.getItem('edad_moderna_highscore') || 0)
+    };
+
+    // Utilidad para mezclar arrays (Fisher-Yates)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Cambio de pantalla
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    // Actualizar récord en pantalla inicial
+    function updateStartRecord() {
+      document.getElementById('start-record').textContent = `🏆 Récord personal: ${state.highScore} pts`;
+    }
+
+    // Iniciar partida (completa o solo preguntas falladas)
+    function startGame(customList = null) {
+      sound.click();
+      clearInterval(state.timerInterval);
+
+      const baseList = customList || QUESTIONS_BANK;
+      state.queue = state.shuffleQuestions && !customList ? shuffleArray(baseList) : [...baseList];
+      state.currentIndex = 0;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.lives = 3;
+      state.correctCount = 0;
+      state.missedQuestions = [];
+      state.blockStats = {
+        1: { total: 0, correct: 0 },
+        2: { total: 0, correct: 0 },
+        3: { total: 0, correct: 0 },
+        4: { total: 0, correct: 0 }
+      };
+      state.powerups = { fifty: true, hint: true, time: true };
+
+      document.getElementById('pw-5050').disabled = false;
+      document.getElementById('pw-hint').disabled = false;
+      document.getElementById('pw-time').disabled = false;
+      document.getElementById('feedback-overlay').classList.remove('active');
+
+      showScreen('screen-play');
+      renderQuestion();
+    }
+
+    // Renderizar la pregunta actual
+    function renderQuestion() {
+      state.answered = false;
+      const q = state.queue[state.currentIndex];
+      const totalQ = state.queue.length;
+
+      // Actualizar HUD
+      if (state.mode === 'adventure') {
+        const hearts = '❤️'.repeat(state.lives) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+        document.getElementById('hud-lives').textContent = hearts;
+      } else {
+        document.getElementById('hud-lives').textContent = `📝 ${state.currentIndex + 1}/${totalQ}`;
+      }
+
+      document.getElementById('hud-score').textContent = state.score;
+      const comboBadge = document.getElementById('hud-combo');
+      if (state.combo >= 2) {
+        comboBadge.textContent = `🔥 x${Math.min(state.combo, 5)}`;
+        comboBadge.classList.add('visible');
+      } else {
+        comboBadge.classList.remove('visible');
+      }
+
+      document.getElementById('hud-block').textContent = q.blockName;
+      document.getElementById('q-badge').textContent = `Pregunta ${state.currentIndex + 1} de ${totalQ} (Ficha #${q.id})`;
+      document.getElementById('hud-progress-fill').style.width = `${((state.currentIndex) / totalQ) * 100}%`;
+
+      // Texto de pregunta y pista oculta
+      document.getElementById('question-text').textContent = q.question;
+      const hintBox = document.getElementById('hint-box');
+      hintBox.textContent = `💡 Pista: ${q.hint}`;
+      hintBox.classList.remove('visible');
+
+      // Mezclar las 4 opciones
+      const options = shuffleArray([
+        { text: q.correct, isCorrect: true },
+        ...q.wrong.map(w => ({ text: w, isCorrect: false }))
+      ]);
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const grid = document.getElementById('answers-grid');
+      grid.innerHTML = '';
+
+      options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'answer-btn';
+        btn.dataset.correct = opt.isCorrect ? '1' : '0';
+        btn.innerHTML = `
+          <span class="answer-letter">${letters[idx]}</span>
+          <span class="answer-text">${opt.text}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(btn, opt.isCorrect));
+        grid.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    // Temporizador por pregunta
+    function startTimer() {
+      clearInterval(state.timerInterval);
+      state.timeLeft = state.timerMax;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.timeLeft -= 0.2;
+        if (state.timeLeft <= 5 && Math.abs(state.timeLeft - Math.round(state.timeLeft)) < 0.11) {
+          sound.tick();
+        }
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          updateTimerUI();
+          clearInterval(state.timerInterval);
+          handleTimeout();
+        } else {
+          updateTimerUI();
+        }
+      }, 200);
+    }
+
+    function updateTimerUI() {
+      const secs = Math.ceil(state.timeLeft);
+      document.getElementById('hud-timer-text').textContent = `⏱️ ${secs}s`;
+      const pct = Math.max(0, Math.min(100, (state.timeLeft / state.timerMax) * 100));
+      const bar = document.getElementById('hud-timer-bar');
+      bar.style.width = `${pct}%`;
+
+      if (pct > 50) bar.style.backgroundColor = 'var(--emerald)';
+      else if (pct > 25) bar.style.backgroundColor = 'var(--gold-bright)';
+      else bar.style.backgroundColor = 'var(--coral)';
+    }
+
+    // Tiempo agotado
+    function handleTimeout() {
+      if (state.answered) return;
+      state.answered = true;
+      const q = state.queue[state.currentIndex];
+      state.blockStats[q.block].total++;
+      state.combo = 0;
+      state.missedQuestions.push(q);
+
+      if (state.mode === 'adventure') {
+        state.lives = Math.max(0, state.lives - 1);
+      }
+
+      document.querySelectorAll('.answer-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === '1') b.classList.add('correct');
+      });
+
+      sound.wrong();
+      triggerShake();
+      showFeedback(false, 0, "¡Se acabó el tiempo!");
+    }
+
+    // Procesar respuesta del jugador
+    function handleAnswer(clickedBtn, isCorrect) {
+      if (state.answered) return;
+      state.answered = true;
+      clearInterval(state.timerInterval);
+
+      const q = state.queue[state.currentIndex];
+      state.blockStats[q.block].total++;
+
+      const allBtns = document.querySelectorAll('.answer-btn');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === '1') b.classList.add('correct');
+      });
+
+      let earnedPoints = 0;
+
+      if (isCorrect) {
+        state.correctCount++;
+        state.blockStats[q.block].correct++;
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        const multiplier = Math.min(state.combo, 5);
+        const speedBonus = Math.round(state.timeLeft * 3);
+        earnedPoints = (100 + speedBonus) * multiplier;
+        state.score += earnedPoints;
+
+        sound.correct(state.combo);
+        const rect = clickedBtn.getBoundingClientRect();
+        const frameRect = document.getElementById('game-frame').getBoundingClientRect();
+        spawnConfetti(
+          rect.left - frameRect.left + rect.width / 2,
+          rect.top - frameRect.top + rect.height / 2,
+          28
+        );
+      } else {
+        clickedBtn.classList.add('wrong');
+        state.combo = 0;
+        state.missedQuestions.push(q);
+        if (state.mode === 'adventure') {
+          state.lives = Math.max(0, state.lives - 1);
+        }
+        sound.wrong();
+        triggerShake();
+      }
+
+      document.getElementById('hud-score').textContent = state.score;
+      showFeedback(isCorrect, earnedPoints);
+    }
+
+    function triggerShake() {
+      const frame = document.getElementById('game-frame');
+      frame.classList.remove('shake');
+      void frame.offsetWidth;
+      frame.classList.add('shake');
+    }
+
+    // Mostrar tarjeta explicativa tras responder
+    function showFeedback(isCorrect, points, customTitle = null) {
+      const q = state.queue[state.currentIndex];
+      const statusEl = document.getElementById('fb-status');
+      const pointsEl = document.getElementById('fb-points');
+      const expEl = document.getElementById('fb-explanation');
+      const medalBanner = document.getElementById('fb-medal-banner');
+      const nextBtn = document.getElementById('btn-next-q');
+
+      if (isCorrect) {
+        statusEl.textContent = state.combo >= 3 ? `¡Brillante! Racha x${Math.min(state.combo, 5)} 🔥` : "¡Respuesta Correcta! ✨";
+        statusEl.style.color = "#6ee7b7";
+        pointsEl.textContent = `+${points} puntos`;
+        pointsEl.style.display = 'block';
+      } else {
+        statusEl.textContent = customTitle || "¡Ups, casi lo tienes! 💡";
+        statusEl.style.color = "#fca5a5";
+        pointsEl.style.display = 'none';
+      }
+
+      expEl.textContent = q.explanation;
+
+      // Comprobar si acaba de completar un bloque con éxito (en orden normal)
+      medalBanner.classList.remove('visible');
+      const nextQ = state.queue[state.currentIndex + 1];
+      const isEndOfBlock = !state.shuffleQuestions && (!nextQ || nextQ.block !== q.block);
+      if (isEndOfBlock && state.blockStats[q.block].correct > 0) {
+        const blockTitles = {
+          1: "🧭 ¡Medalla Descubridor desbloqueada!",
+          2: "🌾 ¡Medalla Economista desbloqueada!",
+          3: "👑 ¡Medalla Cronista Real desbloqueada!",
+          4: "🎨 ¡Medalla Maestro del Arte desbloqueada!"
+        };
+        medalBanner.textContent = blockTitles[q.block];
+        medalBanner.classList.add('visible');
+        setTimeout(() => {
+          sound.medal();
+          spawnConfetti(canvas.width / 2, canvas.height * 0.45, 40, true);
+        }, 250);
+      }
+
+      // Comprobar si se acabaron las vidas en modo Aventura
+      const isGameOver = (state.mode === 'adventure' && state.lives <= 0);
+      const isLastQuestion = (state.currentIndex >= state.queue.length - 1);
+
+      if (isGameOver) {
+        nextBtn.textContent = "Ver Resultados 🏁";
+      } else if (isLastQuestion) {
+        nextBtn.textContent = "¡Finalizar Examen! 🏆";
+      } else {
+        nextBtn.textContent = "Siguiente Pregunta ➔";
+      }
+
+      document.getElementById('feedback-overlay').classList.add('active');
+    }
+
+    // Avanzar a la siguiente pregunta o resultados
+    function nextStep() {
+      sound.click();
+      document.getElementById('feedback-overlay').classList.remove('active');
+
+      const isGameOver = (state.mode === 'adventure' && state.lives <= 0);
+      if (isGameOver || state.currentIndex >= state.queue.length - 1) {
+        finishGame();
+      } else {
+        state.currentIndex++;
+        renderQuestion();
+      }
+    }
+
+    // Pantalla final de resultados
+    function finishGame() {
+      clearInterval(state.timerInterval);
+      document.getElementById('hud-progress-fill').style.width = '100%';
+
+      const totalAnswered = state.queue.length;
+      const nota10 = ((state.correctCount / totalAnswered) * 10).toFixed(1);
+
+      document.getElementById('res-nota10').textContent = nota10;
+      document.getElementById('res-nota20').textContent = `${state.correctCount} / ${totalAnswered} aciertos`;
+      document.getElementById('res-points').textContent = state.score;
+      document.getElementById('res-streak').textContent = `${state.maxCombo} 🔥`;
+
+      if (state.score > state.highScore) {
+        state.highScore = state.score;
+        localStorage.setItem('edad_moderna_highscore', String(state.highScore));
+      }
+      document.getElementById('res-record').textContent = state.highScore;
+
+      // Mensaje personalizado según calificación
+      const msgEl = document.getElementById('res-message');
+      const numNota = parseFloat(nota10);
+      if (numNota >= 9) {
+        msgEl.textContent = "¡Sobresaliente! Dominas toda la Edad Moderna 🏆";
+        sound.victory();
+        spawnConfetti(canvas.width / 2, canvas.height * 0.35, 70);
+      } else if (numNota >= 7) {
+        msgEl.textContent = "¡Notable! Muy buen dominio de la historia 👏";
+        sound.victory();
+        spawnConfetti(canvas.width / 2, canvas.height * 0.35, 45);
+      } else if (numNota >= 5) {
+        msgEl.textContent = "¡Aprobado! Sigue repasando para lograr el 10 💪";
+        sound.medal();
+      } else {
+        msgEl.textContent = "¡Buen intento! Repasa tus fallos y vuelve a intentarlo 🧭";
+      }
+
+      // Actualizar estantería de medallas por bloques
+      for (let b = 1; b <= 4; b++) {
+        const el = document.getElementById(`medal-${b}`);
+        const st = state.blockStats[b];
+        if (st.total > 0 && st.correct >= Math.ceil(st.total * 0.6)) {
+          el.classList.add('earned');
+        } else {
+          el.classList.remove('earned');
+        }
+      }
+
+      // Botón para repasar solo preguntas falladas
+      const retryBtn = document.getElementById('btn-retry-missed');
+      if (state.missedQuestions.length > 0) {
+        retryBtn.style.display = 'block';
+        document.getElementById('missed-count').textContent = state.missedQuestions.length;
+      } else {
+        retryBtn.style.display = 'none';
+      }
+
+      showScreen('screen-results');
+    }
+
+    /* ==========================================================================
+       5. EVENTOS DE INTERFAZ Y COMODINES
+       ========================================================================== */
+    document.getElementById('btn-mode-exam').addEventListener('click', () => {
+      sound.click();
+      state.mode = 'exam';
+      document.getElementById('btn-mode-exam').classList.add('selected');
+      document.getElementById('btn-mode-adventure').classList.remove('selected');
+    });
+
+    document.getElementById('btn-mode-adventure').addEventListener('click', () => {
+      sound.click();
+      state.mode = 'adventure';
+      document.getElementById('btn-mode-adventure').classList.add('selected');
+      document.getElementById('btn-mode-exam').classList.remove('selected');
+    });
+
+    const toggleShuffle = document.getElementById('toggle-shuffle');
+    toggleShuffle.addEventListener('click', () => {
+      sound.click();
+      state.shuffleQuestions = !state.shuffleQuestions;
+      toggleShuffle.classList.toggle('active', state.shuffleQuestions);
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', () => startGame());
+    document.getElementById('btn-next-q').addEventListener('click', nextStep);
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      const muted = sound.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      if (!muted) sound.click();
+    });
+
+    // Comodín 1: Catalejo 50/50
+    document.getElementById('pw-5050').addEventListener('click', (e) => {
+      if (!state.powerups.fifty || state.answered) return;
+      state.powerups.fifty = false;
+      e.currentTarget.disabled = true;
+      sound.powerup();
+
+      const wrongBtns = Array.from(document.querySelectorAll('.answer-btn')).filter(
+        b => b.dataset.correct === '0' && !b.classList.contains('eliminated')
+      );
+      shuffleArray(wrongBtns).slice(0, 2).forEach(b => b.classList.add('eliminated'));
+    });
+
+    // Comodín 2: Pergamino Pista
+    document.getElementById('pw-hint').addEventListener('click', (e) => {
+      if (!state.powerups.hint || state.answered) return;
+      state.powerups.hint = false;
+      e.currentTarget.disabled = true;
+      sound.powerup();
+      document.getElementById('hint-box').classList.add('visible');
+    });
+
+    // Comodín 3: Reloj de Arena (+10s)
+    document.getElementById('pw-time').addEventListener('click', (e) => {
+      if (!state.powerups.time || state.answered) return;
+      state.powerups.time = false;
+      e.currentTarget.disabled = true;
+      sound.powerup();
+      state.timeLeft = Math.min(state.timerMax, state.timeLeft + 10);
+      updateTimerUI();
+    });
+
+    // Botones pantalla resultados
+    document.getElementById('btn-retry-missed').addEventListener('click', () => {
+      startGame([...state.missedQuestions]);
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      sound.click();
+      updateStartRecord();
+      showScreen('screen-start');
+    });
+
+    // Inicialización al cargar ventana
+    window.onload = function () {
+      resizeCanvas();
+      updateStartRecord();
+      animateParticles();
+    };
+  </script>
+</body>
+</html>
